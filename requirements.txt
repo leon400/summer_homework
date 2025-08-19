@@ -1,0 +1,4 @@
+﻿ansible==4.4.0
+ansible-core==2.11.12
+ansible-lint==5.4.0
+yamllint

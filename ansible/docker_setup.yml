@@ -1,0 +1,64 @@
+---
+- name: Setup Docker on Oracle Linux
+  hosts: localhost
+  become: yes
+  tasks:
+    - name: Ensure sudoers file is configured for passwordless sudo
+      ansible.builtin.lineinfile:
+        path: /etc/sudoers.d/90-wsl-sudo
+        line: '%sudo ALL=(ALL) NOPASSWD:ALL'
+        state: present
+        create: yes
+        validate: 'visudo -cf %s'
+
+    - name: Install dnf-utils for repository management
+      ansible.builtin.dnf:
+        name: dnf-utils
+        state: present
+    
+    - name: Add Docker's CentOS repository
+      ansible.builtin.command:
+        cmd: dnf config-manager --add-repo https://download.docker.com/linux/centos/docker-ce.repo
+      args:
+        creates: /etc/yum.repos.d/docker-ce.repo
+
+    - name: Install Docker Engine and related packages
+      ansible.builtin.dnf:
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+          - docker-buildx-plugin
+          - docker-compose-plugin
+        state: present
+
+    - name: Start Docker service for the current session
+      ansible.builtin.systemd:
+        name: docker
+        state: started
+        
+    - name: Create docker group if it doesn't exist
+      ansible.builtin.group:
+        name: docker
+        state: present
+        
+    - name: Add user to the docker group
+      ansible.builtin.user:
+        name: "{{ ansible_user }}"
+        groups: docker
+        append: yes
+        
+    - name: Inform user about group membership change
+      ansible.builtin.debug:
+        msg: "ユーザーをdockerグループに追加しました。変更を反映するにはターミナルを再起動してください。"
+
+    - name: Run hello-world to verify installation
+      ansible.builtin.command: docker run hello-world
+      register: docker_hello_world
+      changed_when: false
+      failed_when: "'Hello from Docker!' not in docker_hello_world.stdout"
+
+    - name: Stop Docker service
+      ansible.builtin.systemd:
+        name: docker
+        state: stopped

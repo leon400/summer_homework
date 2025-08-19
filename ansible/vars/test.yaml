@@ -1,0 +1,14 @@
+---
+- name: This is a badly formatted playbook
+  hosts: localhost
+  vars:
+   my_var: "This is a variable with bad indentation."
+
+  tasks:
+    - name: A task with a syntax error
+      debug:
+        msg: "Hello world"
+      
+    - name: Another task with inconsistent indentation
+      debug:
+        msg: "Another message"

@@ -1,0 +1,51 @@
+### WSL2とDocker環境の構築の要件
+
+#### 1. ファイル・ディレクトリ構成
+
+
+aaa
+.
+├── setup_wsl2_oraclelinux.ps1  # Windows側で実行するPowerShellスクリプト
+└── ansible/                    # Oracle Linux環境に配置するAnsible関連ファイル
+  ├── inventory               # Ansibleの実行対象を定義するインベントリファイル
+  └── docker_setup.yml        # Dockerのインストールと設定を行うPlaybook
+aaa
+
+
+#### 2. スクリプト・プレイブックの内容
+
+##### `setup_wsl2_oraclelinux.ps1` (PowerShellスクリプト)
+* **目的**: Windows側でWSL2とOracle Linuxを自動でセットアップする。
+* **主な機能**:
+    * スクリプトが管理者権限で実行されているかを確認する。
+    * 実行ポリシーを一時的に変更する。
+    * WSL2の動作に必要なWindows機能（Hyper-V、仮想マシン プラットフォーム）を有効化する。
+    * 再起動が必要な場合は、一度だけ再起動を促すメッセージを表示する。
+    * Oracle LinuxのWSLディストリビューションをダウンロードし、インストールする。インストールしたディストリビューションへのアカウント・パスワードの設定の別ウィンドウ起動するので設定が終わるまでユーザに設定を確認してこの自動セットアップを待つ。
+    * WSL2内のsudoをパスワードレスで実行できるようにsudoersを設定する。
+    * WSL2内のdnfでpython39,gitをインストールする。wslは-u rootで起動する。
+    * WSL2内のpip3で下記のrequirements.txtに記載されたモジュールをインストールする。requirements.txtはスクリプトと同じディレクトリから読み込む。wslは-u rootで起動する。
+
+    WSLディストリビューションインストール例
+    ```powershell
+    wsl --install -d OracleLinux_8_10
+    ```
+
+    sudoers設定例）
+    ```powershell
+    $windowsUser = $env:USERNAME
+    $wslCommand = "echo '$windowsUser ALL=(ALL) NOPASSWD: ALL' | tee /etc/sudoers.d/99-$windowsUser; chmod 0440 /etc/sudoers.d/99-$windowsUser"
+    wsl -d OracleLinux_8_10 -u root -e sh -c $wslCommand
+    ```
+
+    requirements.txt
+    ```
+    ansible==4.4.0
+    ansible-core==2.11.12
+    ansible-lint==5.4.0
+    yamllint==1.37.1
+    ```
+
+#### 3. その他の要件
+
+* **再起動の最小化**: セットアップ時のWindowsの再起動は、Windows機能の有効化後の一度のみに抑える。
